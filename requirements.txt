@@ -1,0 +1,27 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9
+
+# LangGraph + LangChain
+langgraph==0.2.28
+langchain==0.3.1
+langchain-community==0.3.1
+langchain-groq==0.2.0
+langchain-google-genai==2.0.0
+
+# Vector DB
+chromadb==0.5.11
+
+# Embeddings (free, local)
+sentence-transformers==3.1.1
+
+# Document parsing
+pypdf==4.3.1
+python-docx==1.1.2
+
+# Google ADK
+google-adk==0.3.0
+
+# Utilities
+pydantic==2.9.2
+python-dotenv==1.0.1

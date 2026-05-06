@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JD ATS Analyzer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d2e;
+    --surface2: #252840;
+    --accent: #7c6af7;
+    --accent2: #4ecdc4;
+    --text: #e8e8f0;
+    --text-muted: #888aaa;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --border: #2e3150;
+    --radius: 10px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
+  header span { color: var(--text-muted); font-size: 0.85rem; }
+  .badge {
+    background: var(--accent);
+    color: white;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  /* Main layout */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    height: calc(100vh - 61px);
+  }
+
+  /* Sidebar */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 16px;
+    gap: 20px;
+  }
+  .section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  /* Upload zones */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover { border-color: var(--accent); background: rgba(124,106,247,0.05); }
+  .upload-zone input { display: none; }
+  .upload-zone label { cursor: pointer; display: block; }
+  .upload-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .upload-zone p { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+  .upload-zone strong { color: var(--text); font-size: 0.88rem; }
+
+  .meta-inputs { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .meta-inputs input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-size: 0.82rem;
+    width: 100%;
+  }
+  .meta-inputs input:focus { outline: none; border-color: var(--accent); }
+
+  .btn {
+    width: 100%;
+    padding: 9px;
+    border-radius: var(--radius);
+    border: none;
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: white; margin-top: 8px; }
+  .btn-success { background: var(--accent2); color: #0f1117; margin-top: 8px; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px;
+    font-size: 0.78rem;
+    margin-top: 4px;
+  }
+
+  /* JD list */
+  .jd-list { display: flex; flex-direction: column; gap: 6px; }
+  .jd-chip {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+  .jd-chip .company { font-weight: 700; color: var(--accent); }
+  .jd-chip .role { color: var(--text-muted); font-size: 0.74rem; }
+  .empty-state { color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 10px; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+  #toast.success { background: var(--success); color: #0f1117; }
+  #toast.error { background: var(--danger); color: white; }
+  #toast.info { background: var(--accent); color: white; }
+
+  /* Chat area */
+  .chat-area {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .quick-actions {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .quick-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .quick-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  #messages::-webkit-scrollbar { width: 4px; }
+  #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .message { display: flex; gap: 10px; max-width: 85%; }
+  .message.user { align-self: flex-end; flex-direction: row-reverse; }
+  .message.bot { align-self: flex-start; }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .message.user .avatar { background: var(--accent); }
+  .message.bot .avatar { background: var(--surface2); border: 1px solid var(--border); }
+
+  .bubble {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 0.87rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+  .message.user .bubble { background: var(--accent); color: white; border-radius: var(--radius) 2px var(--radius) var(--radius); }
+  .message.bot .bubble { background: var(--surface2); border-radius: 2px var(--radius) var(--radius) var(--radius); }
+
+  /* Markdown-ish rendering */
+  .bubble strong { font-weight: 700; color: var(--accent2); }
+  .bubble .score-badge {
+    display: inline-block;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+  .bubble .score-high { color: var(--success); }
+  .bubble .score-mid { color: var(--warning); }
+  .bubble .score-low { color: var(--danger); }
+  .bubble blockquote {
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    color: var(--text-muted);
+    margin: 6px 0;
+  }
+
+  /* Typing indicator */
+  .typing .bubble {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 14px;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  /* Input bar */
+  .input-bar {
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  #userInput {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 0.88rem;
+    resize: none;
+    min-height: 42px;
+    max-height: 120px;
+    line-height: 1.4;
+    transition: border-color 0.2s;
+  }
+  #userInput:focus { outline: none; border-color: var(--accent); }
+  #sendBtn {
+    width: 42px; height: 42px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+  }
+  #sendBtn:hover { opacity: 0.85; }
+  #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>JD ATS Analyzer</h1>
+    <span>LangGraph + Google ADK + Groq</span>
+  </div>
+  <div style="margin-left:auto; display:flex; gap:6px; align-items:center;">
+    <span class="badge">RAG</span>
+    <span class="badge" style="background:var(--accent2); color:#0f1117;">LangGraph</span>
+  </div>
+</header>
+
+<main>
+  <!-- Sidebar -->
+  <aside>
+    <!-- Upload JD -->
+    <div>
+      <div class="section-title">Upload Job Description</div>
+      <div class="upload-zone" onclick="document.getElementById('jdFile').click()">
+        <div class="upload-icon">📄</div>
+        <label><strong>Click to upload JD</strong></label>
+        <p>PDF, TXT, DOCX</p>
+        <input type="file" id="jdFile" accept=".pdf,.txt,.docx">
+      </div>
+      <div class="meta-inputs">
+        <input id="company" placeholder="Company name (e.g. Bosch)" />
+        <input id="role" placeholder="Role (e.g. AI Engineer)" />
+      </div>
+      <button class="btn btn-primary" onclick="uploadJD()">Index Job Description</button>
+    </div>
+
+    <!-- Upload Resume -->
+    <div>
+      <div class="section-title">Upload Resume</div>
+      <div class="upload-zone" onclick="document.getElementById('resumeFile').click()">
+        <div class="upload-icon">📋</div>
+        <label><strong>Click to upload Resume</strong></label>
+        <p>PDF, TXT, DOCX</p>
+        <input type="file" id="resumeFile" accept=".pdf,.txt,.docx">
+      </div>
+      <button class="btn btn-success" onclick="uploadResume()">Index Resume</button>
+    </div>
+
+    <!-- Indexed JDs -->
+    <div>
+      <div class="section-title">Indexed Job Descriptions</div>
+      <div id="jdList" class="jd-list">
+        <div class="empty-state">No JDs uploaded yet</div>
+      </div>
+      <button class="btn btn-outline" onclick="loadJDs()">↻ Refresh</button>
+    </div>
+  </aside>
+
+  <!-- Chat -->
+  <div class="chat-area">
+    <div class="quick-actions">
+      <button class="quick-btn" onclick="quickSend('Score my resume against all uploaded JDs')">🎯 ATS Score</button>
+      <button class="quick-btn" onclick="quickSend('What keywords am I missing for the top JD?')">🔑 Missing Keywords</button>
+      <button class="quick-btn" onclick="quickSend('Rewrite my bullet points to match the JD language')">✍️ Rewrite Bullets</button>
+      <button class="quick-btn" onclick="quickSend('What are the must-have skills across all uploaded JDs?')">📊 JD Requirements</button>
+      <button class="quick-btn" onclick="quickSend('Should I apply? Give me a verdict.')">⚖️ Verdict</button>
+    </div>
+
+    <div id="messages">
+      <div class="message bot">
+        <div class="avatar">🤖</div>
+        <div class="bubble">Hi! I am your JD ATS Analyzer.
+
+Upload your resume and job descriptions using the sidebar, then ask me to:
+• Score your resume against a JD
+• Find missing keywords that ATS will filter out
+• Rewrite your bullet points using JD language
+• Answer questions about specific roles
+
+I will be brutally honest. No sugarcoating.</div>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <textarea id="userInput" placeholder="Ask me to score your resume, find missing keywords, rewrite bullets..." rows="1"
+        onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendMessage();}"></textarea>
+      <button id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const API = '';
+const SESSION_ID = 'session_' + Math.random().toString(36).slice(2, 9);
+let sending = false;
+
+// Auto-resize textarea
+const input = document.getElementById('userInput');
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+});
+
+// Toast
+function toast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  setTimeout(() => t.className = '', 3000);
+}
+
+// Load JDs
+async function loadJDs() {
+  try {
+    const res = await fetch(`${API}/jds`);
+    const data = await res.json();
+    const list = document.getElementById('jdList');
+    if (!data.job_descriptions.length) {
+      list.innerHTML = '<div class="empty-state">No JDs uploaded yet</div>';
+      return;
+    }
+    list.innerHTML = data.job_descriptions.map(jd => `
+      <div class="jd-chip">
+        <div class="company">${jd.company}</div>
+        <div class="role">${jd.role}</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// Upload JD
+async function uploadJD() {
+  const file = document.getElementById('jdFile').files[0];
+  if (!file) return toast('Select a JD file first', 'error');
+  const company = document.getElementById('company').value || 'Unknown';
+  const role = document.getElementById('role').value || 'Unknown';
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('company', company);
+  fd.append('role', role);
+
+  toast('Indexing JD...', 'info');
+  try {
+    const res = await fetch(`${API}/upload/jd`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    toast(data.message, 'success');
+    loadJDs();
+    addBotMessage(`JD for **${company} - ${role}** has been indexed. You can now ask me to score your resume against it.`);
+  } catch (e) {
+    toast(e.message || 'Upload failed', 'error');
+  }
+}
+
+// Upload Resume
+async function uploadResume() {
+  const file = document.getElementById('resumeFile').files[0];
+  if (!file) return toast('Select a resume file first', 'error');
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  toast('Indexing resume...', 'info');
+  try {
+    const res = await fetch(`${API}/upload/resume`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    toast(data.message, 'success');
+    addBotMessage('Resume indexed. Now upload some job descriptions and ask me to score you against them.');
+  } catch (e) {
+    toast(e.message || 'Upload failed', 'error');
+  }
+}
+
+// Chat
+function quickSend(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  if (sending) return;
+  const input = document.getElementById('userInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  addUserMessage(msg);
+  input.value = '';
+  input.style.height = 'auto';
+
+  sending = true;
+  document.getElementById('sendBtn').disabled = true;
+  const typing = addTyping();
+
+  try {
+    const res = await fetch(`${API}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, session_id: SESSION_ID }),
+    });
+    const data = await res.json();
+    typing.remove();
+    if (!res.ok) throw new Error(data.detail);
+    addBotMessage(data.response);
+  } catch (e) {
+    typing.remove();
+    addBotMessage('Sorry, something went wrong: ' + (e.message || 'Unknown error'));
+  } finally {
+    sending = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+
+function addUserMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'message user';
+  div.innerHTML = `<div class="avatar">👤</div><div class="bubble">${escapeHtml(text)}</div>`;
+  document.getElementById('messages').appendChild(div);
+  scrollBottom();
+}
+
+function addBotMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'message bot';
+  div.innerHTML = `<div class="avatar">🤖</div><div class="bubble">${renderMarkdown(text)}</div>`;
+  document.getElementById('messages').appendChild(div);
+  scrollBottom();
+}
+
+function addTyping() {
+  const div = document.createElement('div');
+  div.className = 'message bot typing';
+  div.innerHTML = `<div class="avatar">🤖</div><div class="bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  document.getElementById('messages').appendChild(div);
+  scrollBottom();
+  return div;
+}
+
+function scrollBottom() {
+  const msgs = document.getElementById('messages');
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderMarkdown(text) {
+  return escapeHtml(text)
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/^• (.+)$/gm, '• $1')
+    .replace(/(\d+)\/100/g, (m, n) => {
+      const cls = n >= 70 ? 'score-high' : n >= 50 ? 'score-mid' : 'score-low';
+      return `<span class="score-badge ${cls}">${m}</span>`;
+    });
+}
+
+// Init
+loadJDs();
+</script>
+</body>
+</html>
