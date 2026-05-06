@@ -174,5 +174,3 @@ jd-ats-analyzer/
 ## Author
 
 **Ritika Hiremath** — [github.com/RitikaHiremath](https://github.com/RitikaHiremath) | [linkedin.com/in/ritikahiremath](https://linkedin.com/in/ritikahiremath)
-
-M.Sc. Informatics, Saarland University
